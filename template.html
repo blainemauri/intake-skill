@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intake questionnaire</title>
+<!--
+  Intake questionnaire engine v2.
+  Comments like "D-007" point to entries in DECISIONS.md in this skill's folder,
+  which link each behaviour back to the user's own words.
+-->
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1c1b19;--muted:#6b6862;--line:#e2dfd8;--accent:#c2410c;--accent-soft:#fde7dc;--blue:#1d4ed8;--blue-soft:#dbe6fd;--amber:#92400e;--amber-soft:#fdf0d5;--chip:#efede8;
+--g3:#15803d;--g3s:#dcfce7;--g1:#4d7c0f;--r1:#b45309;--r3:#b91c1c;--r3s:#fee2e2;--danger:#dc2626}
+@media (prefers-color-scheme:dark){:root{--bg:#161514;--card:#201f1d;--ink:#ecebe7;--muted:#a19d95;--line:#35332f;--accent:#fb923c;--accent-soft:#3a2517;--blue:#93b4fb;--blue-soft:#1c2a4a;--amber:#fbbf24;--amber-soft:#3a2d12;--chip:#2a2926;
+--g3:#4ade80;--g3s:#123020;--g1:#a3e635;--r1:#fbbf24;--r3:#f87171;--r3s:#3b1616;--danger:#ef4444}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 140px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 0 6px}
+.row{display:flex;gap:8px;align-items:center;max-width:760px;margin:0 auto;padding:0 16px;flex-wrap:wrap}
+.top h1{font-size:16px;margin:0;line-height:1.3;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.saved{font-size:12px;color:var(--g3);white-space:nowrap}
+.saved.bad{color:var(--danger);font-weight:600}
+.bar{height:6px;background:var(--chip);border-radius:3px;margin:6px auto;max-width:728px;overflow:hidden}
+.bar>div{height:100%;width:0;background:var(--accent);transition:width .2s}
+.count{font-size:13px;color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:3px 10px;font-size:13px;background:var(--card)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.dots{display:flex;flex-wrap:wrap;gap:3px;max-width:728px;margin:6px auto 0;padding:0 16px}
+.dot{width:11px;height:11px;border-radius:3px;background:var(--chip);border:1px solid var(--line);padding:0;cursor:pointer}
+.dot.answered{background:var(--accent);border-color:var(--accent)}
+.dot.delegate{background:var(--blue);border-color:var(--blue)}
+.dot.unsure{background:var(--amber);border-color:var(--amber)}
+.dot.cur{outline:2px solid var(--ink);outline-offset:1px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;white-space:nowrap}
+button:hover{border-color:var(--muted)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0}
+.card.cur-all{box-shadow:0 0 0 2px var(--line)}
+.q.s-answered{border-left-color:var(--accent)}
+.q.s-delegate{border-left-color:var(--blue)}
+.q.s-unsure{border-left-color:var(--amber)}
+.sechead{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 4px}
+.qhead{font-weight:600;margin-bottom:2px;font-size:17px}
+.qnum{color:var(--muted);font-weight:500;margin-right:6px}
+.why{font-size:14px;color:var(--muted);margin-bottom:8px}
+.banner{border-radius:8px;padding:8px 10px;font-size:14px;margin:0 0 10px;border:1px solid}
+.banner.sf{background:var(--g3s);color:var(--g3);border-color:var(--g3)}
+.banner.sa{background:var(--r3s);color:var(--r3);border-color:var(--r3)}
+.banner b{font-weight:700}
+.opts{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.opt{display:block;white-space:normal;text-align:left;width:100%;padding:8px 12px;background:var(--bg);position:relative}
+.opt.on{border-color:var(--accent);background:var(--accent-soft)}
+.opt .lab{font-weight:500}
+.opt .det{display:block;font-size:13px;color:var(--muted)}
+.stance{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin-left:6px;padding:1px 6px;border-radius:4px;white-space:nowrap}
+.stance.sf{background:var(--g3);color:#fff}
+.stance.f{color:var(--g3);border:1px solid var(--g3)}
+.stance.wf{color:var(--g1)}
+.stance.wa{color:var(--r1)}
+.stance.a{color:var(--r3);border:1px solid var(--r3)}
+.stance.sa{background:var(--r3);color:#fff}
+kbd{display:none;font:600 11px ui-monospace,Menlo,Consolas,monospace;min-width:18px;text-align:center;padding:0 4px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;color:var(--muted);background:var(--bg);margin-right:6px;text-transform:uppercase}
+@media (hover:hover) and (pointer:fine){kbd{display:inline-block}}
+.scale{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+.scale button{min-width:48px}
+.scale button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.scale-labels{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+input[type=text],textarea{font:inherit;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+textarea{min-height:42px;resize:none;overflow:hidden;line-height:1.45}
+textarea.big{min-height:90px}
+.otherwrap{display:flex;gap:0;align-items:flex-start}
+.pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.pills .lbl{font-size:12px;color:var(--muted);min-width:92px}
+.pill{font-size:13px;padding:3px 10px;border-radius:999px;background:var(--chip);border-color:transparent}
+.pill.on{background:var(--ink);color:var(--bg)}
+.pill.d.on{background:var(--blue-soft);color:var(--blue);border-color:var(--blue)}
+.pill.u.on{background:var(--amber-soft);color:var(--amber);border-color:var(--amber)}
+.pill .ai{font-size:10px;opacity:.7;margin-left:4px}
+.matters{margin-top:10px;padding:8px 10px;border-radius:10px;border:1px dashed var(--line)}
+.stage-matters .matters{border:2px solid var(--accent)}
+.stage-answer .answerzone{outline:2px solid var(--accent);outline-offset:6px;border-radius:6px}
+.out .btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.out textarea.export{min-height:200px;max-height:420px;overflow:auto;resize:vertical;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace}
+.msg{font-size:13px;color:var(--accent);min-height:1.2em}
+.err{background:var(--amber-soft);color:var(--amber);border-radius:8px;padding:10px 12px;font-size:14px;white-space:pre-wrap;margin:12px 0}
+.hint{font-size:13px;color:var(--muted)}
+.danger{margin-top:80px;padding-top:16px;border-top:1px solid var(--line)}
+button.red{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:600}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px;z-index:6}
+.nav .row{justify-content:space-between}
+.nav button{min-width:110px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal{background:var(--card);border:3px solid var(--danger);border-radius:14px;max-width:440px;padding:20px}
+.modal h2{color:var(--danger);margin:0 0 8px;font-size:22px}
+.modal .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.hidden{display:none!important}
+.cheat{font-size:13px;color:var(--muted);margin-top:10px}
+.cheat td{padding:1px 8px 1px 0;vertical-align:top}
+</style>
+</head>
+<body>
+
+<!-- The AI fills in ONLY the next line. Everything else stays the same every time. -->
+<script>
+window.INTAKE_SPEC = null; /*__INTAKE_SPEC__*/
+</script>
+
+<div class="top hidden" id="top">
+  <div class="row">
+    <h1 id="title"></h1>
+    <span class="saved" id="saved"></span>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="bar"><div id="bar"></div></div>
+  <div class="row">
+    <span class="seg" id="lenSeg"><button id="btnQuick" type="button"></button><button id="btnFull" type="button"></button></span>
+    <span class="seg"><button id="btnOne" type="button">One at a time</button><button id="btnAll" type="button">All on one page</button></span>
+    <span class="count" id="hiddenCount"></span>
+  </div>
+  <div class="dots" id="dots"></div>
+</div>
+
+<div class="wrap">
+  <div id="loader" class="hidden">
+    <h1 style="font-size:22px;margin:24px 0 6px">Intake questionnaire</h1>
+    <p class="hint">No questions are built into this copy. Paste the questions JSON the AI gave you, or load a .json file.</p>
+    <textarea id="pasteJson" class="big" style="min-height:220px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace" placeholder='{"title": "...", "sections": [ ... ]}'></textarea>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+      <button class="primary" id="loadPaste" type="button">Load questions</button>
+      <input type="file" id="loadFile" accept=".json,application/json" style="font-size:14px">
+    </div>
+    <div id="loadErr"></div>
+  </div>
+  <div id="app" class="hidden"></div>
+</div>
+
+<div class="nav hidden" id="nav">
+  <div class="row">
+    <button id="prev" type="button"><kbd>⇧␣</kbd>Back</button>
+    <span class="count" id="pos"></span>
+    <button id="next" type="button" class="primary"><kbd>␣</kbd>Next</button>
+  </div>
+</div>
+
+<div class="modal-bg hidden" id="modal">
+  <div class="modal" role="alertdialog" aria-labelledby="mTitle">
+    <h2 id="mTitle">ARE YOU REALLY REALLY SURE?</h2>
+    <div>This deletes <b>every answer, note and section note</b> in this questionnaire. It cannot be undone.</div>
+    <div class="hint" style="margin-top:8px">If in doubt, hit "No", then use <b>Download backup</b> first.</div>
+    <div class="btns">
+      <button id="mNo" type="button" class="primary">No, keep my answers</button>
+      <button id="mYes" type="button" class="red">Yes, delete everything</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // D-012: keyboard scheme. Option slots in order, then the "Other" box takes the next slot.
+  var KEYS = ['a', 's', 'd', 'f', 'q', 'w', 'e', 'r', 'z', 'x'];
+  var K_DELEGATE = 'c', K_UNSURE = 'v';
+  var WEIGHTS = [
+    { v: 3, label: 'Must-have', k: 'a' },
+    { v: 2, label: 'Important', k: 's' },
+    { v: 1, label: 'Nice to have', k: 'd' },
+    { v: 0, label: "Don't care", k: 'f' }
+  ];
+  var WEIGHT_HEAD = { 3: 'Must-have (hard requirements)', 2: 'Important', 1: 'Nice to have', 0: "Don't care (use sensible defaults)" };
+  // D-008: optional confidence, no default.
+  var CONFS = [
+    { v: 'sure', label: 'Sure', k: 'q' },
+    { v: 'rough', label: 'Roughly', k: 'w' },
+    { v: 'guess', label: 'Guessing', k: 'e' }
+  ];
+  // D-009: standing-defaults flags.
+  var MEMS = [
+    { v: 'default', label: 'Save as my default', k: 'z' },
+    { v: 'always', label: 'Always ask this', k: 'x' },
+    { v: 'consider', label: 'Ask when relevant', k: 'c' }
+  ];
+  // D-006: graded suggestions, for and against.
+  var STANCES = {
+    'strong-for': { label: 'Strongly suggested', cls: 'sf' },
+    'for': { label: 'Suggested', cls: 'f' },
+    'weak-for': { label: 'Slight lean', cls: 'wf' },
+    'weak-against': { label: 'Slight lean against', cls: 'wa' },
+    'against': { label: 'Not advised', cls: 'a' },
+    'strong-against': { label: 'Strongly advised against', cls: 'sa' }
+  };
+  var STANCE_ALIAS = { strong: 'strong-for', recommended: 'for', suggested: 'for', weak: 'weak-for', lean: 'weak-for', avoid: 'against', 'not-advised': 'against' };
+
+  var spec, flat = [], items = [], nodes = [], answers = {}, extra = '', secNotes = {};
+  var storeKey = null, canStore = false, layout = 'one', full = true, cur = 0, stage = 'answer';
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v == null) return;
+      if (k === 'text') n.textContent = v;
+      else if (k === 'class') n.className = v;
+      else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v);
+    });
+    (kids || []).forEach(function (c) { if (c != null) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function kbd(k) { return k ? el('kbd', { text: k }) : null; }
+  function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function sget(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function sset(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function sdel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  // D-013: text boxes grow as you type.
+  function grow(t) { if (!t || !t.offsetParent) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+  function growIn(root) { Array.prototype.forEach.call((root || document).querySelectorAll('textarea:not(.export)'), grow); }
+  function area(value, placeholder, onInput, cls) {
+    var t = el('textarea', { placeholder: placeholder, class: cls || null, rows: 1 });
+    t.value = value || '';
+    t.addEventListener('input', function () { grow(t); onInput(t.value); });
+    return t;
+  }
+
+  // ---------- normalise + validate ----------
+  function normalise(raw) {
+    var errs = [];
+    if (!raw || typeof raw !== 'object') throw new Error('Questions JSON must be an object.');
+    var sections = raw.sections;
+    if (!Array.isArray(sections)) {
+      if (Array.isArray(raw.questions)) sections = [{ title: '', questions: raw.questions }];
+      else throw new Error('Questions JSON needs a "sections" array (or a "questions" array).');
+    }
+    var seen = {}, n = 0, qs = [], secs = [];
+    sections.forEach(function (sec, si) {
+      var s = { idx: si, title: String(sec.title || ''), prompt: sec.prompt ? String(sec.prompt) : '', qs: [] };
+      secs.push(s);
+      (Array.isArray(sec.questions) ? sec.questions : []).forEach(function (q) {
+        n++;
+        q = Object.assign({}, q);
+        q.id = String(q.id || ('q' + n));
+        if (seen[q.id]) { errs.push('Duplicate id "' + q.id + '" — renamed.'); q.id = q.id + '_' + n; }
+        seen[q.id] = true;
+        q.num = n; q.sec = s;
+        q.text = String(q.text || q.question || '(question text missing)');
+        q.type = String(q.type || (q.options ? 'single' : 'text')).toLowerCase();
+        if (q.type === 'yesno') { q.type = 'single'; if (!q.options) q.options = ['Yes', 'No']; }
+        if (q.type === 'radio') q.type = 'single';
+        if (q.type === 'checkbox') q.type = 'multi';
+        if (['single', 'multi', 'text', 'scale'].indexOf(q.type) < 0) { errs.push(q.id + ': unknown type "' + q.type + '" — shown as text.'); q.type = 'text'; }
+        if (q.type === 'single' || q.type === 'multi') {
+          if (!Array.isArray(q.options) || !q.options.length) { errs.push(q.id + ': no options — shown as text.'); q.type = 'text'; }
+          else {
+            q.options = q.options.map(function (o) {
+              if (typeof o === 'string') o = { label: o };
+              var st = o.stance ? String(o.stance).toLowerCase() : '';
+              st = STANCE_ALIAS[st] || st;
+              if (st && !STANCES[st]) { errs.push(q.id + ': unknown stance "' + o.stance + '" — ignored.'); st = ''; }
+              return { label: String(o.label || ''), detail: o.detail || o.hint || '', stance: st, reason: o.reason ? String(o.reason) : '' };
+            });
+            var maxOpts = q.allowOther === false ? 10 : 9;
+            if (q.options.length > maxOpts) errs.push(q.id + ': more than ' + maxOpts + ' options — the extras have no keyboard key.');
+          }
+        }
+        if (q.type === 'scale') {
+          var sc = q.scale || {};
+          q.scale = { min: isFinite(+sc.min) && sc.min !== undefined ? +sc.min : 1, max: +sc.max || 5, minLabel: sc.minLabel || '', maxLabel: sc.maxLabel || '' };
+        }
+        // legacy "recommended" → stance "for"
+        if (q.recommended != null && q.options) {
+          (Array.isArray(q.recommended) ? q.recommended : [q.recommended]).forEach(function (x) {
+            var i = typeof x === 'number' ? x : q.options.findIndex(function (o) { return o.label === x; });
+            if (q.options[i] && !q.options[i].stance) q.options[i].stance = 'for';
+          });
+        }
+        q.allowOther = q.allowOther !== false && (q.type === 'single' || q.type === 'multi');
+        var w = +q.weight; q.weight = (q.weight != null && w >= 0 && w <= 3) ? Math.round(w) : 2;
+        q.core = q.core !== false; // D-015: quick vs full
+        qs.push(q); s.qs.push(q);
+      });
+    });
+    qs.forEach(function (q) {
+      if (q.showIf && !seen[q.showIf.id]) { errs.push(q.id + ': showIf points at unknown id "' + q.showIf.id + '" — always shown.'); q.showIf = null; }
+    });
+    if (!qs.length) throw new Error('No questions found.');
+    return { title: raw.title || 'Intake questionnaire', summary: raw.summary || '', request: raw.request || '', defaultsUsed: raw.defaultsUsed || [], qs: qs, secs: secs.filter(function (s) { return s.qs.length; }), errs: errs };
+  }
+
+  // ---------- answer helpers ----------
+  function blank(q) { return { mode: '', sel: [], other: '', text: '', scale: null, weight: q.weight, conf: '', mem: '', note: '' }; }
+  function labels(q, a) {
+    var l = a.sel.map(function (i) { return q.options[i] && q.options[i].label; }).filter(Boolean);
+    if (a.other.trim()) l.push('Other: ' + a.other.trim());
+    return l;
+  }
+  function valueText(q, a) {
+    if (q.type === 'text') return a.text.trim();
+    if (q.type === 'scale') {
+      if (a.scale == null) return '';
+      var t = a.scale + ' on ' + q.scale.min + '–' + q.scale.max;
+      if (q.scale.minLabel || q.scale.maxLabel) t += ' (' + q.scale.min + ' = ' + q.scale.minLabel + ', ' + q.scale.max + ' = ' + q.scale.maxLabel + ')';
+      return t;
+    }
+    return labels(q, a).join('; ');
+  }
+  function refreshMode(q, a) { if (a.mode !== 'delegate' && a.mode !== 'unsure') a.mode = valueText(q, a) ? 'answered' : ''; }
+  function gateOK(q) {
+    if (!q.showIf) return true;
+    var t = flat.find(function (x) { return x.id === q.showIf.id; });
+    if (!t || !gateOK(t)) return false;
+    var ta = answers[t.id];
+    if (ta.mode !== 'answered') return !!q.showIf.untilAnswered; // optional: show until the gate is answered
+    var want = q.showIf.in || q.showIf.equals || q.showIf.includes;
+    if (want == null) return true;
+    want = Array.isArray(want) ? want : [want];
+    var have = t.type === 'scale' ? [String(ta.scale)] : (t.type === 'text' ? [ta.text] : labels(t, ta));
+    var hit = want.some(function (w) { return have.indexOf(String(w)) >= 0; });
+    return q.showIf.not ? !hit : hit;
+  }
+  function visible(q) { return gateOK(q) && (full || q.core); }
+  function itemVisible(it) {
+    if (it.kind === 'q') return visible(it.q);
+    if (it.kind === 'sec') return it.s.qs.some(visible);
+    return true;
+  }
+
+  // ---------- build items ----------
+  function buildItems() {
+    items = [{ kind: 'intro' }];
+    spec.secs.forEach(function (s) {
+      items.push({ kind: 'sec', s: s });
+      s.qs.forEach(function (q) { items.push({ kind: 'q', q: q }); });
+    });
+    items.push({ kind: 'end' });
+  }
+
+  function renderAll() {
+    $('title').textContent = spec.title;
+    document.title = spec.title;
+    var app = $('app'); app.innerHTML = ''; nodes = [];
+    items.forEach(function (it, i) {
+      var n = el('div', { class: 'card' + (it.kind === 'q' ? ' q' : '') });
+      n.addEventListener('mousedown', function () { if (layout === 'all' && cur !== i) { cur = i; stage = 'answer'; markCur(); } }, true);
+      nodes.push(n); app.appendChild(n);
+      renderItem(i);
+    });
+    applyLayout();
+    update();
+  }
+
+  function renderItem(i) {
+    var it = items[i], n = nodes[i];
+    n.innerHTML = '';
+    if (it.kind === 'intro') return renderIntro(n);
+    if (it.kind === 'sec') return renderSec(n, it.s);
+    if (it.kind === 'end') return renderEnd(n);
+    renderQ(n, it.q);
+  }
+
+  function renderIntro(n) {
+    n.appendChild(el('div', { class: 'sechead', text: 'Start here' }));
+    n.appendChild(el('div', { class: 'qhead', text: spec.title }));
+    n.appendChild(el('div', { style: 'margin:8px 0' }, [el('b', { text: 'What the AI understood: ' }), spec.summary || '(no summary given)']));
+    if (spec.defaultsUsed.length) {
+      n.appendChild(el('div', { class: 'hint' }, [el('b', { text: 'Already known from your standing defaults (not asked): ' }), spec.defaultsUsed.join(' · ')]));
+    }
+    if (spec.errs.length) n.appendChild(el('div', { class: 'err', text: 'Notes about this question file:\n' + spec.errs.join('\n') }));
+    var extras = flat.filter(function (q) { return !q.core; }).length;
+    n.appendChild(el('div', { class: 'hint', style: 'margin-top:8px' }, [
+      'Pick an answer, or hit ', el('b', { text: 'Let AI decide' }), ' / ', el('b', { text: 'Not sure' }), '. Then optionally say how much it matters and how sure you are. ',
+      'Every keystroke is saved in this browser automatically (watch the ✓ Saved at the top). ',
+      extras ? ('Quick mode shows the ' + (flat.length - extras) + ' questions that matter most; Full adds ' + extras + ' more. ') : '',
+      'Each section starts with a box where you can answer the whole section in your own words instead.'
+    ]));
+    n.appendChild(el('table', { class: 'cheat' }, [
+      el('tr', null, [el('td', null, [el('b', { text: 'Keyboard' })]), el('td', { text: '' })]),
+      el('tr', null, [el('td', { text: 'A S D F Q W E R Z X' }), el('td', { text: 'options in order; the slot after the last option opens the "Other" box' })]),
+      el('tr', null, [el('td', { text: 'C / V' }), el('td', { text: 'Let AI decide / Not sure' })]),
+      el('tr', null, [el('td', { text: 'Space' }), el('td', { text: 'go to "Matters" (A S D F importance, Q W E sureness, Z X C remember, R note), Space again = next question' })]),
+      el('tr', null, [el('td', { text: 'Shift+Space' }), el('td', { text: 'back' })]),
+      el('tr', null, [el('td', { text: 'Esc' }), el('td', { text: 'leave a text box' })])
+    ]));
+  }
+
+  // D-016: answer a whole section in your own words.
+  function renderSec(n, s) {
+    n.appendChild(el('div', { class: 'sechead', text: 'Section' }));
+    n.appendChild(el('div', { class: 'qhead', text: s.title || 'Questions' }));
+    n.appendChild(el('div', { class: 'why', text: (s.prompt ? s.prompt + ' ' : '') + 'Optional: say whatever you think about this whole section here. You can then skip questions you\'ve already covered, the AI reads this too.' }));
+    var t = area(secNotes[s.idx], 'Talk about this section in your own words (optional)…', function (v) { secNotes[s.idx] = v; update(); }, 'big');
+    n.appendChild(el('div', { class: 'answerzone' }, [kbd('a'), t]));
+    n.appendChild(el('div', { class: 'hint', style: 'margin-top:6px', text: s.qs.filter(visible).length + ' questions in this section.' }));
+  }
+
+  function renderQ(n, q) {
+    var a = answers[q.id];
+    if (q.sec.title) n.appendChild(el('div', { class: 'sechead', text: q.sec.title }));
+    // strong stances get an explanation banner at the top
+    (q.options || []).forEach(function (o) {
+      if (o.stance === 'strong-for' || o.stance === 'strong-against') {
+        n.appendChild(el('div', { class: 'banner ' + STANCES[o.stance].cls }, [
+          el('b', { text: STANCES[o.stance].label + ': ' + o.label }), o.reason ? ' — ' + o.reason : ''
+        ]));
+      }
+    });
+    n.appendChild(el('div', { class: 'qhead' }, [el('span', { class: 'qnum', text: q.num + '.' }), q.text]));
+    if (q.why) n.appendChild(el('div', { class: 'why', text: q.why }));
+
+    var zone = el('div', { class: 'answerzone' });
+    n.appendChild(zone);
+    if (q.type === 'single' || q.type === 'multi') {
+      var box = el('div', { class: 'opts' });
+      q.options.forEach(function (o, i) {
+        var on = a.sel.indexOf(i) >= 0;
+        box.appendChild(el('button', { class: 'opt' + (on ? ' on' : ''), type: 'button', title: o.reason || null, onclick: function () { pick(q, i); } }, [
+          kbd(KEYS[i]),
+          el('span', { class: 'lab', text: (q.type === 'multi' ? (on ? '☑ ' : '☐ ') : (on ? '● ' : '○ ')) + o.label }),
+          o.stance ? el('span', { class: 'stance ' + STANCES[o.stance].cls, text: STANCES[o.stance].label }) : null,
+          o.detail ? el('span', { class: 'det', text: o.detail }) : null
+        ]));
+      });
+      zone.appendChild(box);
+      if (q.allowOther) {
+        var ot = area(a.other, 'Other / my own answer…', function (v) { a.other = v; refreshMode(q, a); paint(q); update(); });
+        ot.setAttribute('data-other', '1');
+        zone.appendChild(el('div', { class: 'otherwrap' }, [kbd(KEYS[q.options.length]), ot]));
+      }
+    } else if (q.type === 'scale') {
+      var row = el('div', { class: 'scale' }), k = 0;
+      for (var v = q.scale.min; v <= q.scale.max; v++) (function (v, key) {
+        row.appendChild(el('button', { type: 'button', class: a.scale === v ? 'on' : '', onclick: function () { pickScale(q, v); } }, [kbd(key), String(v)]));
+      })(v, KEYS[k++]);
+      zone.appendChild(row);
+      if (q.scale.minLabel || q.scale.maxLabel) zone.appendChild(el('div', { class: 'scale-labels' }, [el('span', { text: q.scale.minLabel }), el('span', { text: q.scale.maxLabel })]));
+    } else {
+      zone.appendChild(el('div', { class: 'otherwrap' }, [kbd('a'), area(a.text, q.placeholder || 'Your answer…', function (v) { a.text = v; refreshMode(q, a); paint(q); update(); }, 'big')]));
+    }
+    zone.appendChild(el('div', { class: 'pills' }, [
+      el('button', { type: 'button', class: 'pill d' + (a.mode === 'delegate' ? ' on' : ''), onclick: function () { setMode(q, 'delegate'); } }, [kbd(K_DELEGATE), 'Let AI decide']),
+      el('button', { type: 'button', class: 'pill u' + (a.mode === 'unsure' ? ' on' : ''), onclick: function () { setMode(q, 'unsure'); } }, [kbd(K_UNSURE), 'Not sure — explain'])
+    ]));
+
+    var m = el('div', { class: 'matters' });
+    m.appendChild(pillRow('Matters:', WEIGHTS, a.weight, function (v) { a.weight = v; }, false, q.weight));
+    m.appendChild(pillRow('My answer is:', CONFS, a.conf, function (v) { a.conf = v; }, true));
+    m.appendChild(pillRow('Remember:', MEMS, a.mem, function (v) { a.mem = v; }, true));
+    if (a.note || n._noteOpen) {
+      var nt = area(a.note, 'Note for the AI (optional)…', function (v) { a.note = v; update(); });
+      nt.setAttribute('data-note', '1');
+      m.appendChild(el('div', { class: 'otherwrap', style: 'margin-top:8px' }, [kbd('r'), nt]));
+    } else {
+      m.appendChild(el('div', { class: 'pills' }, [el('button', { type: 'button', class: 'pill', onclick: function () { openNote(q); } }, [kbd('r'), '+ add note'])]));
+    }
+    n.appendChild(m);
+
+    function pillRow(lbl, list, val, set, toggle, preset) {
+      return el('div', { class: 'pills' }, [el('span', { class: 'lbl', text: lbl })].concat(list.map(function (x) {
+        return el('button', { type: 'button', class: 'pill' + (val === x.v ? ' on' : ''), onclick: function () {
+          set(toggle && val === x.v ? '' : x.v); rerender(q); update();
+        } }, [kbd(x.k), x.label, preset === x.v ? el('span', { class: 'ai', text: '(AI guess)' }) : null]);
+      })));
+    }
+    paint(q);
+  }
+
+  function renderEnd(n) {
+    n.classList.add('out');
+    if (!full && flat.some(function (q) { return !q.core && gateOK(q); })) {
+      var more = flat.filter(function (q) { return !q.core && gateOK(q); }).length;
+      n.appendChild(el('div', { class: 'card', style: 'margin-top:0;border-left-color:var(--blue)' }, [
+        el('div', { class: 'qhead', text: 'Quick set done.' }),
+        el('div', { class: 'why', text: 'There are ' + more + ' more questions in Full mode. Skipped ones are treated as "Let AI decide".' }),
+        el('button', { type: 'button', onclick: function () { setFull(true); } , text: 'Answer ' + more + ' more' })
+      ]));
+    }
+    n.appendChild(el('div', { class: 'qhead', text: 'Anything I didn\'t ask about?' }));
+    n.appendChild(el('div', { class: 'why', text: 'Context, worries, things you already know you want or don\'t want.' }));
+    n.appendChild(el('div', { class: 'answerzone' }, [area(extra, 'Anything else…', function (v) { extra = v; update(); }, 'big')]));
+
+    n.appendChild(el('div', { class: 'qhead', style: 'margin-top:20px', text: 'Send it to the AI' }));
+    n.appendChild(el('div', { class: 'hint', text: 'Copy and paste it into the chat, or download it as a text file and tell the AI where it is.' }));
+    var msg = el('div', { class: 'msg', id: 'msg' });
+    n.appendChild(el('div', { class: 'btns' }, [
+      el('button', { type: 'button', class: 'primary', text: 'Copy to clipboard', onclick: copy }),
+      el('button', { type: 'button', text: 'Download .txt', onclick: function () { download(slug() + '-answers.txt', buildText(), 'text/plain'); } })
+    ]));
+    n.appendChild(msg);
+    var ex = el('textarea', { class: 'export', readonly: 'readonly', id: 'export' });
+    n.appendChild(ex);
+
+    // D-014: backup / restore so progress is never lost.
+    n.appendChild(el('div', { class: 'qhead', style: 'margin-top:20px', text: 'Backup' }));
+    n.appendChild(el('div', { class: 'hint', text: 'Answers autosave in this browser. A backup file lets you continue on another device or browser.' }));
+    var fileIn = el('input', { type: 'file', accept: '.json,application/json', class: 'hidden' });
+    fileIn.addEventListener('change', function () { var f = fileIn.files[0]; if (f) { var r = new FileReader(); r.onload = function () { restore(String(r.result)); }; r.readAsText(f); } fileIn.value = ''; });
+    n.appendChild(el('div', { class: 'btns' }, [
+      el('button', { type: 'button', text: 'Download backup (.json)', onclick: function () { download(slug() + '-backup.json', buildBackup(), 'application/json'); } }),
+      el('button', { type: 'button', text: 'Restore from backup…', onclick: function () { fileIn.click(); } }),
+      fileIn
+    ]));
+
+    // D-011: clear-all lives far away from Copy, is red, and asks twice.
+    n.appendChild(el('div', { class: 'danger' }, [
+      el('div', { class: 'hint', style: 'margin-bottom:8px', text: 'Danger zone' }),
+      el('button', { type: 'button', class: 'red', text: 'Clear all answers', onclick: openModal })
+    ]));
+  }
+
+  // ---------- actions ----------
+  function rerender(q) { var i = items.findIndex(function (it) { return it.q === q; }); renderItem(i); markCur(); growIn(nodes[i]); }
+  function pick(q, i) {
+    var a = answers[q.id], on = a.sel.indexOf(i) >= 0;
+    if (q.type === 'single') a.sel = on ? [] : [i];
+    else a.sel = on ? a.sel.filter(function (x) { return x !== i; }) : a.sel.concat([i]).sort(function (x, y) { return x - y; });
+    if (a.mode !== 'answered') a.mode = '';
+    refreshMode(q, a); afterChange(q);
+  }
+  function pickScale(q, v) { var a = answers[q.id]; a.scale = a.scale === v ? null : v; if (a.mode !== 'answered') a.mode = ''; refreshMode(q, a); afterChange(q); }
+  function setMode(q, m) { var a = answers[q.id]; a.mode = a.mode === m ? '' : m; refreshMode(q, a); afterChange(q); }
+  function afterChange(q) {
+    // answers can show/hide later questions (gates), so re-render what depends on them
+    rerender(q);
+    flat.forEach(function (x) { if (x.showIf && x.showIf.id === q.id) rerender(x); });
+    applyLayout(); update();
+  }
+  function openNote(q) {
+    var i = items.findIndex(function (it) { return it.q === q; });
+    nodes[i]._noteOpen = true; rerender(q);
+    var t = nodes[i].querySelector('[data-note]'); if (t) t.focus();
+  }
+  function paint(q) {
+    var n = nodes[items.findIndex(function (it) { return it.q === q; })], m = answers[q.id].mode;
+    if (!n) return;
+    n.classList.remove('s-answered', 's-delegate', 's-unsure');
+    if (m) n.classList.add('s-' + m);
+  }
+
+  // ---------- layout & navigation (D-010) ----------
+  function applyLayout() {
+    if (!itemVisible(items[cur])) cur = nearestVisible(cur);
+    nodes.forEach(function (n, i) {
+      var show = itemVisible(items[i]) && (layout === 'all' || i === cur);
+      n.classList.toggle('hidden', !show);
+    });
+    $('nav').classList.toggle('hidden', layout !== 'one');
+    $('btnOne').classList.toggle('on', layout === 'one');
+    $('btnAll').classList.toggle('on', layout === 'all');
+    $('btnQuick').classList.toggle('on', !full);
+    $('btnFull').classList.toggle('on', full);
+    markCur();
+    requestAnimationFrame(function () { growIn(document); });
+  }
+  function nearestVisible(i) {
+    for (var d = 0; d < items.length; d++) {
+      if (i + d < items.length && itemVisible(items[i + d])) return i + d;
+      if (i - d >= 0 && itemVisible(items[i - d])) return i - d;
+    }
+    return 0;
+  }
+  function step(dir) {
+    var i = cur + dir;
+    while (i >= 0 && i < items.length && !itemVisible(items[i])) i += dir;
+    if (i < 0 || i >= items.length) return;
+    go(i);
+  }
+  function go(i) {
+    var leaving = document.activeElement; if (leaving && leaving.blur) leaving.blur();
+    cur = i; stage = 'answer';
+    applyLayout();
+    if (layout === 'one') window.scrollTo(0, 0);
+    else nodes[cur].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    update();
+  }
+  function markCur() {
+    nodes.forEach(function (n, i) {
+      var c = i === cur && items[i].kind === 'q';
+      n.classList.toggle('stage-matters', c && stage === 'matters');
+      n.classList.toggle('stage-answer', false);
+      n.classList.toggle('cur-all', layout === 'all' && i === cur);
+    });
+  }
+  function setFull(v) { full = v; renderAll(); }
+  $('btnQuick').addEventListener('click', function () { setFull(false); });
+  $('btnFull').addEventListener('click', function () { setFull(true); });
+  $('btnOne').addEventListener('click', function () { layout = 'one'; sset('intake:layout', layout); applyLayout(); window.scrollTo(0, 0); update(); });
+  $('btnAll').addEventListener('click', function () { layout = 'all'; sset('intake:layout', layout); applyLayout(); nodes[cur].scrollIntoView({ block: 'center' }); update(); });
+  $('prev').addEventListener('click', function () { step(-1); });
+  $('next').addEventListener('click', function () { step(1); });
+
+  // ---------- keyboard (D-012) ----------
+  document.addEventListener('keydown', function (e) {
+    if (!spec || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!$('modal').classList.contains('hidden')) { if (e.key === 'Escape') closeModal(); return; }
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'textarea' || tag === 'input') {
+      if (e.key === 'Escape') { e.target.blur(); e.preventDefault(); }
+      return;
+    }
+    var it = items[cur], key = e.key.toLowerCase();
+    if (e.key === ' ') {
+      e.preventDefault();
+      if (e.shiftKey) {
+        if (it.kind === 'q' && stage === 'matters') { stage = 'answer'; markCur(); }
+        else { step(-1); if (items[cur].kind === 'q') { stage = 'matters'; markCur(); } }
+      } else {
+        if (it.kind === 'q' && stage === 'answer') { stage = 'matters'; markCur(); var mz = nodes[cur].querySelector('.matters'); if (mz && layout === 'all') mz.scrollIntoView({ block: 'nearest' }); }
+        else step(1);
+      }
+      return;
+    }
+    if (key.length !== 1) return;
+    var focusIn = function (sel) { var t = nodes[cur].querySelector(sel); if (t) { e.preventDefault(); t.focus(); } };
+    if (it.kind === 'sec' || it.kind === 'end') { if (key === 'a') focusIn('textarea:not(.export)'); return; }
+    if (it.kind !== 'q') return;
+    var q = it.q, a = answers[q.id];
+    if (stage === 'answer') {
+      if (key === K_DELEGATE) { e.preventDefault(); setMode(q, 'delegate'); return; }
+      if (key === K_UNSURE) { e.preventDefault(); setMode(q, 'unsure'); return; }
+      var slot = KEYS.indexOf(key);
+      if (slot < 0) return;
+      if (q.type === 'text') { if (slot === 0) focusIn('textarea'); return; }
+      if (q.type === 'scale') { var v = q.scale.min + slot; if (v <= q.scale.max) { e.preventDefault(); pickScale(q, v); } return; }
+      if (slot < q.options.length) { e.preventDefault(); pick(q, slot); }
+      else if (slot === q.options.length && q.allowOther) focusIn('[data-other]');
+    } else {
+      var hit = function (list, field, toggle) {
+        var x = list.find(function (x) { return x.k === key; });
+        if (!x) return false;
+        e.preventDefault(); a[field] = toggle && a[field] === x.v ? '' : x.v; rerender(q); update(); return true;
+      };
+      if (hit(WEIGHTS, 'weight', false) || hit(CONFS, 'conf', true) || hit(MEMS, 'mem', true)) return;
+      if (key === 'r') { e.preventDefault(); openNote(q); }
+    }
+  });
+
+  // ---------- progress, dots, save ----------
+  function update() {
+    var vis = flat.filter(visible), done = vis.filter(function (q) { return answers[q.id].mode; }).length;
+    $('count').textContent = done + ' / ' + vis.length + ' done';
+    $('bar').style.width = (vis.length ? 100 * done / vis.length : 0) + '%';
+    var quickN = flat.filter(function (q) { return q.core && gateOK(q); }).length, fullN = flat.filter(gateOK).length;
+    $('btnQuick').textContent = 'Quick (' + quickN + ')';
+    $('btnFull').textContent = 'Full (' + fullN + ')';
+    $('lenSeg').classList.toggle('hidden', quickN === fullN);
+    var hid = flat.filter(function (q) { return !gateOK(q); }).length;
+    $('hiddenCount').textContent = hid ? hid + ' hidden by your earlier answers' : '';
+    var dots = $('dots'); dots.innerHTML = '';
+    items.forEach(function (it, i) {
+      if (it.kind !== 'q' || !visible(it.q)) return;
+      dots.appendChild(el('button', { type: 'button', class: 'dot ' + (answers[it.q.id].mode || '') + (i === cur ? ' cur' : ''), title: it.q.num + '. ' + it.q.text, onclick: function () { go(i); } }));
+    });
+    var pi = items.filter(itemVisible), pos = pi.indexOf(items[cur]);
+    $('pos').textContent = (pos + 1) + ' of ' + pi.length;
+    $('prev').disabled = pos <= 0;
+    $('next').disabled = pos >= pi.length - 1;
+    var ex = $('export'); if (ex) ex.value = buildText();
+    save();
+  }
+  function save() {
+    if (!storeKey) return;
+    var ok = canStore && sset(storeKey, JSON.stringify({ answers: answers, extra: extra, secNotes: secNotes, cur: cur, full: full }));
+    var s = $('saved');
+    if (ok) { s.className = 'saved'; s.textContent = '✓ Saved ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); s.title = 'Saved in this browser. Download a backup at the bottom to move to another device.'; }
+    else { s.className = 'saved bad'; s.textContent = '⚠ Not autosaving here: download a backup'; s.title = 'This browser blocks saving for local files. Use "Download backup" at the bottom.'; }
+  }
+
+  // ---------- export (D-017) ----------
+  function line(q, a, withStance) {
+    var s = '- [' + q.id + '] ' + q.text;
+    var v = valueText(q, a);
+    if (a.mode === 'answered') s += ' → ' + v;
+    else if (v) s += ' → (leaning: ' + v + ')';
+    if (a.conf) s += ' {' + ({ sure: 'sure', rough: 'roughly right', guess: 'guessing' })[a.conf] + '}';
+    if (a.weight !== q.weight) s += ' [you set ' + wl(a.weight) + ', AI guessed ' + wl(q.weight) + ']';
+    else if (a.mode !== 'answered') s += ' [matters: ' + wl(a.weight) + ']';
+    if (withStance && q.options) {
+      var st = q.options.filter(function (o) { return o.stance; }).map(function (o) { return o.label + ' = ' + STANCES[o.stance].label.toLowerCase(); });
+      if (st.length) s += ' (your stances: ' + st.join('; ') + ')';
+    }
+    if (a.note.trim()) s += '\n  Note: ' + a.note.trim().replace(/\n+/g, ' / ');
+    return s;
+  }
+  function wl(v) { return WEIGHTS.find(function (w) { return w.v === v; }).label; }
+  function buildText() {
+    var vis = flat.filter(visible);
+    var g = { 3: [], 2: [], 1: [], 0: [], delegate: [], unsure: [], none: [] };
+    vis.forEach(function (q) {
+      var a = answers[q.id];
+      if (a.mode === 'answered') g[a.weight].push(line(q, a));
+      else if (a.mode === 'delegate') g.delegate.push(line(q, a, true));
+      else if (a.mode === 'unsure') g.unsure.push(line(q, a, true));
+      else g.none.push(line(q, a, true));
+    });
+    var skipped = flat.filter(function (q) { return gateOK(q) && !visible(q); });
+    var hidden = flat.filter(function (q) { return !gateOK(q); });
+    var out = [];
+    out.push('# Intake answers: ' + spec.title);
+    out.push('Answered ' + (vis.length - g.none.length) + ' of ' + vis.length + ' questions (' + new Date().toLocaleDateString('en-CA') + ', ' + (full ? 'full' : 'quick') + ' mode).');
+    out.push('');
+    out.push('How to read this (for the AI): Must-have = hard requirement. Important = strong preference; flag before trading it off. Nice to have = include if cheap. Don\'t care = sensible default, silently. "Let AI decide" and unanswered = choose, then list each choice + one-line reason. "Not sure" = explain the trade-off with your recommendation and ask me about all of them in one message before building. {guessing} or {roughly right} on an answer that is load-bearing = ask a short follow-up before relying on it. "you set X, AI guessed Y" = you misjudged how much I care; a jump of 2+ levels means you misunderstood something, so say what. Section notes are my own words and outrank the short answers if they disagree. Record decisions in the project decision log with my words quoted.');
+    if (spec.request) { out.push(''); out.push('Original request: ' + spec.request); }
+    var sn = spec.secs.filter(function (s) { return (secNotes[s.idx] || '').trim(); });
+    if (sn.length) { out.push(''); out.push('## Section notes (my own words)'); sn.forEach(function (s) { out.push('- ' + (s.title || 'Section') + ': ' + secNotes[s.idx].trim()); }); }
+    [3, 2, 1, 0].forEach(function (w) { if (g[w].length) { out.push(''); out.push('## ' + WEIGHT_HEAD[w]); out = out.concat(g[w]); } });
+    if (g.delegate.length) { out.push(''); out.push('## Let AI decide'); out = out.concat(g.delegate); }
+    if (g.unsure.length) { out.push(''); out.push('## Not sure — explain before deciding'); out = out.concat(g.unsure); }
+    if (g.none.length) { out.push(''); out.push('## Unanswered (treat as Let AI decide unless risky)'); out = out.concat(g.none); }
+    if (skipped.length) { out.push(''); out.push('## Skipped in quick mode (Let AI decide)'); skipped.forEach(function (q) { out.push('- [' + q.id + '] ' + q.text); }); }
+    var swings = vis.filter(function (q) { return Math.abs(answers[q.id].weight - q.weight) >= 2; });
+    if (swings.length) { out.push(''); out.push('## Big importance swings (possible misunderstanding: explain what you got wrong)'); swings.forEach(function (q) { out.push('- [' + q.id + '] AI guessed ' + wl(q.weight) + ', I said ' + wl(answers[q.id].weight)); }); }
+    var mem = vis.filter(function (q) { return answers[q.id].mem; });
+    if (mem.length) {
+      out.push(''); out.push('## Update my standing defaults');
+      mem.forEach(function (q) {
+        var a = answers[q.id];
+        if (a.mem === 'default') out.push('- SAVE AS DEFAULT: ' + q.text + ' → ' + (valueText(q, a) || '(no answer given)'));
+        if (a.mem === 'always') out.push('- ALWAYS ASK: ' + q.text);
+        if (a.mem === 'consider') out.push('- ASK WHEN RELEVANT: ' + q.text);
+      });
+    }
+    if (hidden.length) { out.push(''); out.push('Hidden by my earlier answers (not relevant): ' + hidden.map(function (q) { return q.id; }).join(', ')); }
+    if (extra.trim()) { out.push(''); out.push('## Anything else'); out.push(extra.trim()); }
+    return out.join('\n');
+  }
+  function buildBackup() {
+    return JSON.stringify({ format: 'intake-backup', version: 2, specKey: storeKey, title: spec.title, saved: new Date().toISOString(), state: { answers: answers, extra: extra, secNotes: secNotes, cur: cur, full: full } }, null, 2);
+  }
+  function restore(text) {
+    try {
+      var b = JSON.parse(text);
+      if (b.format !== 'intake-backup' || !b.state) throw new Error('That isn\'t an intake backup file.');
+      var n = applyState(b.state);
+      renderAll();
+      flash('Restored ' + n + ' answers' + (b.specKey !== storeKey ? ' (from a different version of these questions; matched by id)' : '') + '.');
+    } catch (e) { flash('Restore failed: ' + e.message); }
+  }
+  function applyState(s) {
+    var n = 0;
+    Object.keys(s.answers || {}).forEach(function (k) { if (answers[k]) { answers[k] = Object.assign(answers[k], s.answers[k]); n++; } });
+    extra = s.extra || ''; secNotes = s.secNotes || {};
+    if (typeof s.full === 'boolean') full = s.full;
+    if (typeof s.cur === 'number' && s.cur < items.length) cur = s.cur;
+    return n;
+  }
+  function slug() { return (spec.title || 'intake').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'intake'; }
+  function download(name, text, type) {
+    var url = URL.createObjectURL(new Blob([text], { type: type }));
+    var a = el('a', { href: url, download: name });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    flash('Downloaded ' + name);
+  }
+  function flash(t) { var m = $('msg'); if (!m) return; m.textContent = t; setTimeout(function () { if (m.textContent === t) m.textContent = ''; }, 4000); }
+  function copy() {
+    var text = buildText();
+    function fallback() {
+      var t = $('export'); t.focus(); t.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      flash(ok ? 'Copied. Paste it into the chat.' : 'Select the text below and copy it manually.');
+    }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { flash('Copied. Paste it into the chat.'); }, fallback);
+    else fallback();
+  }
+
+  // ---------- clear-all modal (D-011) ----------
+  function openModal() { $('modal').classList.remove('hidden'); $('mNo').focus(); }
+  function closeModal() { $('modal').classList.add('hidden'); }
+  $('mNo').addEventListener('click', closeModal);
+  $('modal').addEventListener('click', function (e) { if (e.target === $('modal')) closeModal(); });
+  $('mYes').addEventListener('click', function () {
+    closeModal();
+    flat.forEach(function (q) { answers[q.id] = blank(q); }); extra = ''; secNotes = {}; cur = 0;
+    if (storeKey) sdel(storeKey);
+    renderAll(); flash('Cleared.');
+  });
+
+  // ---------- start ----------
+  function start(raw) {
+    spec = normalise(raw);
+    flat = spec.qs;
+    storeKey = 'intake:' + hash(JSON.stringify(raw));
+    canStore = sset('intake:test', '1');
+    layout = sget('intake:layout') === 'all' ? 'all' : 'one';
+    full = !flat.some(function (q) { return !q.core; }) ? true : false;
+    answers = {}; extra = ''; secNotes = {}; cur = 0;
+    flat.forEach(function (q) { answers[q.id] = blank(q); });
+    buildItems();
+    var saved = sget(storeKey);
+    if (saved) try { applyState(JSON.parse(saved)); } catch (e) {}
+    $('loader').classList.add('hidden');
+    $('app').classList.remove('hidden');
+    $('top').classList.remove('hidden');
+    renderAll();
+  }
+  function tryLoad(text) {
+    $('loadErr').innerHTML = '';
+    try {
+      var t = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+      t = t.replace(/^\s*window\.INTAKE_SPEC\s*=\s*/, '').replace(/;\s*$/, '');
+      start(JSON.parse(t));
+    } catch (e) { $('loadErr').appendChild(el('div', { class: 'err', text: 'Could not load: ' + e.message })); }
+  }
+  $('loadPaste').addEventListener('click', function () { tryLoad($('pasteJson').value); });
+  $('loadFile').addEventListener('change', function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    var r = new FileReader(); r.onload = function () { tryLoad(String(r.result)); }; r.readAsText(f);
+  });
+  window.addEventListener('resize', function () { growIn(document); });
+  // after a mouse click, drop focus from the button so Space means "next", not "click it again"
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button'); if (b) b.blur(); });
+
+  if (window.INTAKE_SPEC) {
+    try { start(window.INTAKE_SPEC); }
+    catch (e) { $('loader').classList.remove('hidden'); $('loadErr').appendChild(el('div', { class: 'err', text: 'The built-in questions have a problem: ' + e.message })); }
+  } else {
+    $('loader').classList.remove('hidden');
+  }
+})();
+</script>
+</body>
+</html>
